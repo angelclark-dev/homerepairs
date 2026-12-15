@@ -50,26 +50,26 @@ button.w{width:100%}
 #modal img{width:100%;border-radius:8px;background:#fff;display:block}
 #modal .row{display:flex;gap:8px;margin:10px 0}#modal .row button{flex:1}
 #stage{position:fixed;left:-9999px;top:0}
-#paper{width:520px;background:#fff;color:#0b0b0b;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#paper .hd{background:#0b0b0b;color:#fff;padding:18px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:5px solid #e8650c}
-#paper .l{display:flex;gap:12px;align-items:center}#paper .l img{width:66px;height:66px;display:block}
-#paper h1{margin:0;font-size:19px;letter-spacing:1px;line-height:1.1}#paper h1 span{color:#e8650c}
+#paper{width:400px;background:#fff;color:#0b0b0b;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#paper .hd{background:#0b0b0b;color:#fff;padding:16px 18px;display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:5px solid #e8650c}
+#paper .l{display:flex;gap:10px;align-items:center}#paper .l img{width:56px;height:56px;display:block}
+#paper h1{margin:0;font-size:17px;letter-spacing:1px;line-height:1.1}#paper h1 span{color:#e8650c}
 #paper .l small{display:block;font-size:10px;letter-spacing:4px;color:#e8650c;font-weight:600}
-#paper .r{text-align:right;font-size:11px}#paper .r h2{margin:0 0 3px;font-size:15px;color:#e8650c;letter-spacing:2px}
-#paper .bd{padding:16px 20px}
-#paper .cl{background:#f5f2ee;border-radius:8px;padding:10px 12px;margin-bottom:12px}
-#paper small.k{display:block;color:#6b625a;font-size:10px;text-transform:uppercase;letter-spacing:1px}
-#paper .tr{border-left:4px solid #e8650c;padding:4px 12px;margin-bottom:12px}
-#paper .cp{border-bottom:1px solid #e8e1d9;padding:9px 0}
-#paper .ch{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px}
-#paper .ln{display:flex;justify-content:space-between;font-size:12px;color:#444;padding:2px 0 0}
-#paper table{width:100%;border-collapse:collapse;margin:4px 0 0;font-size:11px}
-#paper th{background:#f5f2ee;text-align:left;padding:4px 6px;font-size:10px;color:#6b625a}
+#paper .r{text-align:right;font-size:12px;line-height:1.35}#paper .r h2{margin:0 0 3px;font-size:15px;color:#e8650c;letter-spacing:2px}
+#paper .bd{padding:16px 18px 14px}
+#paper .cl{background:#f5f2ee;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+#paper small.k{display:block;color:#6b625a;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:2px}
+#paper .tr{border-left:5px solid #e8650c;padding:4px 14px;margin-bottom:12px}
+#paper .cp{border-bottom:1px solid #e0d9d1;padding:10px 0}
+#paper .ch{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:18px;margin-bottom:2px}
+#paper .ln{display:flex;justify-content:space-between;gap:10px;color:#444;padding:2px 0}
+#paper table{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:12.5px}
+#paper th{background:#f5f2ee;text-align:left;padding:4px 6px;font-size:11px;color:#6b625a}
 #paper td{padding:4px 6px;border-bottom:1px solid #f0ebe5}
 #paper .n{text-align:right;white-space:nowrap}
-#paper .big{display:flex;justify-content:space-between;background:#e8650c;color:#fff;padding:11px 14px;border-radius:8px;font-size:18px;font-weight:800;margin-top:14px}
-#paper .nt{margin-top:12px;font-size:12px;color:#444}
-#paper .ft{background:#0b0b0b;text-align:center;padding:12px;font-size:11px;color:#e8650c;font-weight:600;letter-spacing:.5px}
+#paper .big{display:flex;justify-content:space-between;background:#e8650c;color:#fff;padding:12px 16px;border-radius:10px;font-size:22px;font-weight:800;margin-top:14px}
+#paper .nt{margin-top:12px;font-size:14px;color:#444}
+#paper .ft{background:#0b0b0b;text-align:center;padding:12px;font-size:13px;color:#e8650c;font-weight:600;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -84,11 +84,11 @@ button.w{width:100%}
   <div class="g2" style="margin-top:8px"><div><label>Folio</label><input id="folio"></div><div><label>Fecha</label><input id="fecha" type="date"></div></div>
  </div>
  <div class="card"><h2>Trabajo</h2><label>¿Qué trabajo se hará para este cliente?</label><textarea id="trabajo" placeholder="Ej. Remodelación del baño principal"></textarea></div>
- <div class="card"><h2>Conceptos</h2><p class="hint">Captura por separado la mano de obra y los materiales de cada concepto.</p><div id="items"></div><button class="b s w" id="add" type="button">+ Agregar concepto</button><datalist id="cat"></datalist><datalist id="mcat"></datalist></div>
+ <div class="card"><h2>Conceptos</h2><p class="hint">Captura por separado el material y la mano de obra de cada concepto.</p><div id="items"></div><button class="b s w" id="add" type="button">+ Agregar concepto</button><datalist id="cat"></datalist><datalist id="mcat"></datalist></div>
  <div class="card"><h2>Desglose de materiales</h2>
   <div class="sw"><input type="checkbox" id="desg"><label for="desg">Desglosar materiales</label></div>
   <p class="hint" id="mhint">Actívalo solo si el cliente pide el detalle de cada material. Si no, la cotización muestra solo el costo de materiales de cada concepto.</p>
-  <div id="matsbody" hidden><p class="hint">Agrega los materiales de cada concepto. Su suma debe ser igual al costo de Materiales que capturaste en ese concepto.</p><div id="mats"></div></div>
+  <div id="matsbody" hidden><p class="hint">Agrega los materiales de cada concepto. Su suma debe ser igual al costo de Material que capturaste en ese concepto.</p><div id="mats"></div></div>
  </div>
  <div class="card"><h2>Total</h2><div class="tot" id="tot"></div></div>
  <div class="card"><h2>Notas (opcional)</h2><textarea id="notas" placeholder="Ej. No incluye pintura."></textarea></div>
@@ -158,7 +158,7 @@ function drawC(){
  Q.conceptos.forEach((c,ix)=>{
   const d=document.createElement('div');d.className='item';
   d.innerHTML=`<label>Concepto ${ix+1}</label><input class="cn" list="cat" maxlength="120" placeholder="Ej. Instalación de llave mezcladora">
-  <div class="g2" style="margin-top:8px"><div><label>Mano de obra ($)</label><input class="cm" ${NUM}></div><div><label>Materiales ($)</label><input class="ct" ${NUM}></div></div>
+  <div class="g2" style="margin-top:8px"><div><label>Material ($)</label><input class="ct" ${NUM}></div><div><label>Mano de obra ($)</label><input class="cm" ${NUM}></div></div>
   <div class="rw"><div class="ctot"></div><button type="button" class="d">Quitar</button></div><div class="cst" hidden></div>`;
   const n=d.querySelector('.cn'),m=d.querySelector('.cm'),t=d.querySelector('.ct');
   n.value=c.n;m.value=c.mo;t.value=c.mat;
@@ -208,7 +208,7 @@ function totals(){
   }
   if(Q.desg&&groups[i]){
    const g=groups[i];g.querySelector('.gh').textContent=c.n||'Concepto '+(i+1);
-   g.querySelector('.gt').textContent='Materiales del concepto: '+money(+c.mat||0);
+   g.querySelector('.gt').textContent='Material del concepto: '+money(+c.mat||0);
    const s=g.querySelector('.mst span'),fx=g.querySelector('.fx');
    s.textContent=st.t||(c.mats.length?'':'Agrega los materiales para comparar con el costo capturado.');
    s.className=st.ok?'ok':'bad';fx.hidden=st.ok;fx.textContent='Ajustar concepto a '+money(st.s/100);
@@ -236,8 +236,8 @@ function validate(){
   const lb='Concepto '+(i+1)+(c.n.trim()?' ('+c.n.trim()+')':''),b='#items .item:nth-child('+(i+1)+') ';
   if(!c.n.trim())add(lb+': escribe el nombre.',b+'.cn');
   if(+c.mo<0)add(lb+': la mano de obra no puede ser negativa.',b+'.cm');
-  if(+c.mat<0)add(lb+': los materiales no pueden ser negativos.',b+'.ct');
-  if((+c.mo||0)+(+c.mat||0)<=0)add(lb+': captura la mano de obra o los materiales.',b+'.cm');
+  if(+c.mat<0)add(lb+': el material no puede ser negativo.',b+'.ct');
+  if((+c.mo||0)+(+c.mat||0)<=0)add(lb+': captura el material o la mano de obra.',b+'.ct');
   if(Q.desg){
    c.mats.forEach((m,j)=>{
     if(!m.m&&!+m.p)return;
@@ -289,8 +289,7 @@ function paperHTML(q){
  const nm=esc(S.nom||'HOME REPAIRS'),pt=nm.split(' ');
  const nameH=pt.length>1?pt.slice(0,-1).join(' ')+' <span>'+pt[pt.length-1]+'</span>':nm;
  const cps=r.cs.map(c=>'<div class="cp"><div class="ch"><span>'+esc(c.n||'Concepto')+'</span><span>'+money(c.total)+'</span></div>'+
-  '<div class="ln"><span>Mano de obra</span><span>'+money(c.mo)+'</span></div>'+
-  '<div class="ln"><span>Materiales</span><span>'+money(c.mat)+'</span></div>'+
+  '<div class="ln"><span>Material</span><span>'+money(c.mat)+'</span></div><div class="ln"><span>Mano de obra</span><span>'+money(c.mo)+'</span></div>'+
   (c.mats.length?'<table><tr><th>Material</th><th class="n">Cant.</th><th class="n">P. unit.</th><th class="n">Importe</th></tr>'+c.mats.map(m=>'<tr><td>'+esc(m.m)+'</td><td class="n">'+esc(m.q)+'</td><td class="n">'+money(m.p)+'</td><td class="n">'+money((+m.q||0)*(+m.p||0))+'</td></tr>').join('')+'</table>':'')+'</div>').join('');
  const contact=[S.tel&&'Tel. '+S.tel,S.mail,S.dir].filter(Boolean).map(esc).join(' · ');
  return '<div id="paper"><div class="hd"><div class="l"><img src="'+LOGO+'"><div><small>SERVICIOS</small><h1>'+nameH+'</h1></div></div>'+
@@ -309,7 +308,7 @@ async function gen(){
  busy=true;const b=$('#gen');b.disabled=true;b.textContent='Generando…';
  try{
   $('#stage').innerHTML=paperHTML(Q);
-  const cv=await html2canvas($('#paper'),{scale:2,backgroundColor:'#ffffff'});
+  const cv=await html2canvas($('#paper'),{scale:3,backgroundColor:'#ffffff'});
   $('#out').src=cv.toDataURL('image/png');
   blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   $('#modal').classList.add('on');
