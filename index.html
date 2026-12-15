@@ -31,7 +31,7 @@ textarea{min-height:76px;resize:vertical}
 .item{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--bg)}
 .item input,.item textarea{background:var(--card)}
 .rw{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.rw>div{flex:1;min-width:0}
-.ctot{font-weight:700;margin-top:8px;text-align:right}
+.ctot{font-weight:700}.item .rw{align-items:center}.cst,.mst,.gt{font-size:14px;margin-top:8px}.gt{font-weight:600;margin:4px 0}.ok{color:var(--ok)}.bad{color:#d33;font-weight:600}.mst{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.mst .d{color:var(--tx)}.err{border-color:#d33!important;box-shadow:0 0 0 2px rgba(221,51,51,.25)}.eb{border-color:#d33}.eb .el{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;font:inherit;font-size:14px}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-top:1px dashed var(--bd)}
 .mrow .mn,.mrow .mf{grid-column:1/-1}.mf{display:flex;justify-content:space-between;align-items:center;font-weight:600}
 button.b{padding:13px 14px;border:0;border-radius:11px;background:var(--pri);color:var(--pri-tx);font:inherit;font-weight:700;cursor:pointer}
@@ -62,8 +62,8 @@ button.w{width:100%}
 #paper .tr{border-left:4px solid #e8650c;padding:4px 12px;margin-bottom:12px}
 #paper .cp{border-bottom:1px solid #e8e1d9;padding:9px 0}
 #paper .ch{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:14px}
-#paper .sub{font-size:11px;color:#6b625a;margin-top:2px}
-#paper table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11.5px}
+#paper .ln{display:flex;justify-content:space-between;font-size:12px;color:#444;padding:2px 0 0}
+#paper table{width:100%;border-collapse:collapse;margin:4px 0 0;font-size:11px}
 #paper th{background:#f5f2ee;text-align:left;padding:4px 6px;font-size:10px;color:#6b625a}
 #paper td{padding:4px 6px;border-bottom:1px solid #f0ebe5}
 #paper .n{text-align:right;white-space:nowrap}
@@ -77,17 +77,18 @@ button.w{width:100%}
 <nav><button data-t="nueva" class="on">Nueva</button><button data-t="hist">Historial</button><button data-t="ajustes">Ajustes</button></nav>
 <main>
 <section id="v-nueva">
+ <div id="errbox" class="card eb" hidden></div>
  <div class="card"><h2>Cliente</h2>
   <div class="g2"><div><label>Nombre</label><input id="cli" autocomplete="off"></div><div><label>Teléfono</label><input id="tel" type="tel" inputmode="tel"></div></div>
   <div style="margin-top:8px"><label>Dirección del trabajo</label><input id="dir"></div>
   <div class="g2" style="margin-top:8px"><div><label>Folio</label><input id="folio"></div><div><label>Fecha</label><input id="fecha" type="date"></div></div>
  </div>
  <div class="card"><h2>Trabajo</h2><label>¿Qué trabajo se hará para este cliente?</label><textarea id="trabajo" placeholder="Ej. Remodelación del baño principal"></textarea></div>
- <div class="card"><h2>Conceptos</h2><p class="hint">Cada concepto ya incluye material y mano de obra.</p><div id="items"></div><button class="b s w" id="add" type="button">+ Agregar concepto</button><datalist id="cat"></datalist><datalist id="mcat"></datalist></div>
- <div class="card"><h2>Materiales</h2>
+ <div class="card"><h2>Conceptos</h2><p class="hint">Captura por separado la mano de obra y los materiales de cada concepto.</p><div id="items"></div><button class="b s w" id="add" type="button">+ Agregar concepto</button><datalist id="cat"></datalist><datalist id="mcat"></datalist></div>
+ <div class="card"><h2>Desglose de materiales</h2>
   <div class="sw"><input type="checkbox" id="desg"><label for="desg">Desglosar materiales</label></div>
-  <p class="hint" id="mhint">Actívalo solo si el cliente pide el detalle de cada material. Si no, la cotización muestra cada concepto con material y mano de obra incluidos.</p>
-  <div id="matsbody" hidden><p class="hint">Agrega los materiales de cada concepto. El precio del concepto pasa a ser solo la mano de obra.</p><div id="mats"></div></div>
+  <p class="hint" id="mhint">Actívalo solo si el cliente pide el detalle de cada material. Si no, la cotización muestra solo el costo de materiales de cada concepto.</p>
+  <div id="matsbody" hidden><p class="hint">Agrega los materiales de cada concepto. Su suma debe ser igual al costo de Materiales que capturaste en ese concepto.</p><div id="mats"></div></div>
  </div>
  <div class="card"><h2>Total</h2><div class="tot" id="tot"></div></div>
  <div class="card"><h2>Notas (opcional)</h2><textarea id="notas" placeholder="Ej. No incluye pintura."></textarea></div>
@@ -116,43 +117,54 @@ function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 document.querySelectorAll('.lg').forEach(i=>i.src=LOGO);
 let S=Object.assign({nom:'HOME REPAIRS',tel:'',mail:'',dir:'',n:1},load('hr_settings',{}));
-function mig(h){if(!h.conceptos){h.conceptos=(h.items||[]).filter(i=>i.c||+i.p).map(i=>({n:i.c,p:(+i.q||0)*(+i.p||0),mats:[]}));h.trabajo=h.trabajo||'';h.desg=false}h.conceptos.forEach(c=>c.mats=c.mats||[]);return h}
+const cents=x=>Math.round((+x||0)*100);
+const msum=c=>c.mats.reduce((a,m)=>a+(+m.q||0)*(+m.p||0),0);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function mig(h){
+ h.conceptos=h.conceptos||(h.items||[]).filter(i=>i.c||+i.p).map(i=>({n:i.c,p:(+i.q||0)*(+i.p||0),mats:[]}));
+ h.trabajo=h.trabajo||'';h.desg=!!h.desg;h.uid=h.uid||'u'+h.folio;
+ h.conceptos.forEach(c=>{c.mats=c.mats||[];if(c.mo===undefined){c.mo=c.p===undefined?'':c.p;c.mat=h.desg&&c.mats.length?String(cents(msum(c))/100):''}});
+ return h;
+}
 let H=load('hr_hist',[]).map(mig);
 const today=()=>new Date().toISOString().slice(0,10);
-const newC=()=>({n:'',p:'',mats:[]}),newM=()=>({m:'',q:1,p:''});
-const newQ=()=>({folio:'HR-'+String(S.n).padStart(4,'0'),cli:'',tel:'',dir:'',fecha:today(),trabajo:'',conceptos:[newC()],desg:false,notas:'',st:'Borrador'});
-let Q=load('hr_draft',null);Q=Q&&Q.conceptos?mig(Q):newQ();
-const msum=c=>c.mats.reduce((a,m)=>a+(+m.q||0)*(+m.p||0),0);
-const ctot=(c,d)=>(+c.p||0)+(d?msum(c):0);
+const newC=()=>({n:'',mo:'',mat:'',mats:[]}),newM=()=>({m:'',q:1,p:''});
+const newQ=()=>({uid:uid(),folio:'HR-'+String(S.n).padStart(4,'0'),cli:'',tel:'',dir:'',fecha:today(),trabajo:'',conceptos:[newC()],desg:false,notas:'',st:'Borrador'});
+let Q=load('hr_draft',null);Q=Q&&Q.conceptos&&Q.uid?mig(Q):newQ();
 function calc(q){
- const cs=q.conceptos.filter(c=>c.n||+c.p||(q.desg&&c.mats.some(m=>m.m||+m.p))).map(c=>{
-  const mats=q.desg?c.mats.filter(m=>m.m||+m.p):[];
-  return{n:c.n,mats,mo:+c.p||0,msub:msum({mats}),total:ctot({p:c.p,mats},q.desg)};
- });
+ const cs=q.conceptos.filter(c=>c.n||+c.mo||+c.mat).map(c=>({n:c.n,mo:+c.mo||0,mat:+c.mat||0,mats:q.desg?c.mats.filter(m=>m.m||+m.p):[],total:(+c.mo||0)+(+c.mat||0)}));
  return{cs,total:cs.reduce((a,c)=>a+c.total,0)};
+}
+function stat(c){
+ const s=cents(msum(c)),t=cents(c.mat),d=s-t;
+ if(d===0)return(s===0)?{t:'',ok:true,s}:{t:'✓ Coincide: los materiales suman '+money(s/100)+'.',ok:true,s};
+ return{t:d<0?'Faltan '+money(-d/100)+' en el desglose: suma '+money(s/100)+' y el concepto indica '+money(t/100)+'.':'Sobran '+money(d/100)+' en el desglose: suma '+money(s/100)+' y el concepto indica '+money(t/100)+'.',ok:false,s};
 }
 /* ---------- catálogo ---------- */
 function catalog(){
  const c={},m={};
- [...H,Q].forEach(h=>h.conceptos.forEach(x=>{if(x.n&&x.p!=='')c[x.n]=x.p;x.mats.forEach(y=>{if(y.m&&y.p!=='')m[y.m]=y.p})}));
+ [...H,Q].forEach(h=>h.conceptos.forEach(x=>{if(x.n&&(x.mo!==''||x.mat!==''))c[x.n]=x;x.mats.forEach(y=>{if(y.m&&y.p!=='')m[y.m]=y.p})}));
  const opt=o=>Object.keys(o).map(k=>'<option value="'+esc(k)+'">').join('');
  $('#cat').innerHTML=opt(c);$('#mcat').innerHTML=opt(m);return{c,m};
 }
 /* ---------- editor ---------- */
 function bind(){
  ['cli','tel','dir','folio','fecha','trabajo','notas'].forEach(k=>{const e=$('#'+k);e.value=Q[k];e.oninput=()=>{Q[k]=e.value;totals()}});
- const d=$('#desg');d.checked=Q.desg;d.onchange=()=>{Q.desg=d.checked;drawC();drawM();totals()};
+ const d=$('#desg');d.checked=Q.desg;d.onchange=()=>{Q.desg=d.checked;drawM();totals()};
 }
+const NUM='type="number" min="0" max="9999999" step="any" inputmode="decimal" placeholder="0.00"';
 function drawC(){
  const box=$('#items');box.innerHTML='';
  Q.conceptos.forEach((c,ix)=>{
   const d=document.createElement('div');d.className='item';
-  d.innerHTML='<label>Concepto '+(ix+1)+'</label><input class="cn" list="cat" placeholder="Ej. Instalación de llave mezcladora">'+
-  '<div class="rw"><div><label>'+(Q.desg?'Mano de obra ($)':'Precio con material y mano de obra ($)')+'</label><input class="cp" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"></div><button type="button" class="d">Quitar</button></div><div class="ctot" hidden></div>';
-  const n=d.querySelector('.cn'),p=d.querySelector('.cp');n.value=c.n;p.value=c.p;
-  n.oninput=()=>{c.n=n.value;if(Q.desg)drawM();totals()};
-  n.onchange=()=>{const k=catalog().c;if(k[c.n]!==undefined&&(c.p===''||+c.p===0)){c.p=k[c.n];p.value=c.p;totals()}};
-  p.oninput=()=>{c.p=p.value;totals()};
+  d.innerHTML=`<label>Concepto ${ix+1}</label><input class="cn" list="cat" maxlength="120" placeholder="Ej. Instalación de llave mezcladora">
+  <div class="g2" style="margin-top:8px"><div><label>Mano de obra ($)</label><input class="cm" ${NUM}></div><div><label>Materiales ($)</label><input class="ct" ${NUM}></div></div>
+  <div class="rw"><div class="ctot"></div><button type="button" class="d">Quitar</button></div><div class="cst" hidden></div>`;
+  const n=d.querySelector('.cn'),m=d.querySelector('.cm'),t=d.querySelector('.ct');
+  n.value=c.n;m.value=c.mo;t.value=c.mat;
+  n.oninput=()=>{c.n=n.value;totals()};
+  n.onchange=()=>{const k=catalog().c[c.n];if(k&&k!==c&&c.mo===''&&c.mat===''){c.mo=m.value=k.mo;c.mat=t.value=k.mat;totals()}};
+  m.oninput=()=>{c.mo=m.value;totals()};t.oninput=()=>{c.mat=t.value;totals()};
   d.querySelector('.d').onclick=()=>{if(Q.conceptos.length>1)Q.conceptos.splice(ix,1);else Q.conceptos[0]=newC();drawC();drawM();totals()};
   box.appendChild(d);
  });
@@ -163,22 +175,23 @@ function drawM(){
  const box=$('#mats');box.innerHTML='';if(!Q.desg)return;
  Q.conceptos.forEach((c,ci)=>{
   const g=document.createElement('div');g.className='item';
-  g.innerHTML='<b>'+esc(c.n||'Concepto '+(ci+1))+'</b><div class="ml"></div><button type="button" class="b s w" style="margin-top:8px">+ Agregar material</button>';
+  g.innerHTML='<b class="gh"></b><div class="gt"></div><div class="ml"></div><button type="button" class="b s w ad" style="margin-top:8px">+ Agregar material</button><div class="mst"><span></span><button type="button" class="d fx" hidden></button></div>';
   const ml=g.querySelector('.ml');
   c.mats.forEach((m,mi)=>{
    const r=document.createElement('div');r.className='mrow';
-   r.innerHTML='<input class="mn" list="mcat" placeholder="Material"><input class="mc" type="number" min="0" step="any" inputmode="decimal" placeholder="Cantidad"><input class="mp" type="number" min="0" step="any" inputmode="decimal" placeholder="Precio unitario"><div class="mf"><span></span><button type="button" class="d">Quitar</button></div>';
+   r.innerHTML=`<input class="mn" list="mcat" maxlength="120" placeholder="Material"><input class="mc" type="number" min="0" max="9999999" step="any" inputmode="decimal" placeholder="Cantidad"><input class="mp" ${NUM.replace('0.00','Precio unitario')}><div class="mf"><span></span><button type="button" class="d">Quitar</button></div>`;
    const n=r.querySelector('.mn'),q=r.querySelector('.mc'),p=r.querySelector('.mp'),sp=r.querySelector('.mf span');
    n.value=m.m;q.value=m.q;p.value=m.p;
    const u=()=>{sp.textContent='Importe: '+money((+m.q||0)*(+m.p||0));totals()};
-   n.oninput=()=>{m.m=n.value};
+   n.oninput=()=>{m.m=n.value;totals()};
    n.onchange=()=>{const k=catalog().m;if(k[m.m]!==undefined&&(m.p===''||+m.p===0)){m.p=k[m.m];p.value=m.p;u()}};
    q.oninput=()=>{m.q=q.value;u()};p.oninput=()=>{m.p=p.value;u()};
    r.querySelector('.d').onclick=()=>{c.mats.splice(mi,1);drawM();totals()};
    sp.textContent='Importe: '+money((+m.q||0)*(+m.p||0));
    ml.appendChild(r);
   });
-  g.querySelector('.b').onclick=()=>{c.mats.push(newM());drawM()};
+  g.querySelector('.ad').onclick=()=>{c.mats.push(newM());drawM();const l=document.querySelectorAll('#mats .item')[ci].querySelectorAll('.mn');l[l.length-1].focus()};
+  g.querySelector('.fx').onclick=()=>{c.mat=String(cents(msum(c))/100);drawC();totals()};
   box.appendChild(g);
  });
 }
@@ -186,16 +199,80 @@ function totals(){
  const r=calc(Q);
  $('#tot').innerHTML=r.cs.map(c=>'<div><span>'+esc(c.n||'Concepto')+'</span><span>'+money(c.total)+'</span></div>').join('')+'<div class="big"><span>Total general</span><span>'+money(r.total)+'</span></div>';
  $('#barT').textContent=money(r.total);
- document.querySelectorAll('#items .ctot').forEach((e,i)=>{e.hidden=!Q.desg;e.textContent='Total del concepto: '+money(ctot(Q.conceptos[i],true))});
+ const cards=document.querySelectorAll('#items .item'),groups=document.querySelectorAll('#mats .item');
+ Q.conceptos.forEach((c,i)=>{
+  const tot=(+c.mo||0)+(+c.mat||0),st=stat(c);
+  if(cards[i]){
+   cards[i].querySelector('.ctot').textContent='Total del concepto: '+money(tot);
+   const e=cards[i].querySelector('.cst');e.hidden=!(Q.desg&&st.t);e.textContent=st.t;e.className='cst '+(st.ok?'ok':'bad');
+  }
+  if(Q.desg&&groups[i]){
+   const g=groups[i];g.querySelector('.gh').textContent=c.n||'Concepto '+(i+1);
+   g.querySelector('.gt').textContent='Materiales del concepto: '+money(+c.mat||0);
+   const s=g.querySelector('.mst span'),fx=g.querySelector('.fx');
+   s.textContent=st.t||(c.mats.length?'':'Agrega los materiales para comparar con el costo capturado.');
+   s.className=st.ok?'ok':'bad';fx.hidden=st.ok;fx.textContent='Ajustar concepto a '+money(st.s/100);
+  }
+ });
+ if(tried)check(true);
  store('hr_draft',Q);
 }
 function show(){bind();drawC();drawM();totals()}
 $('#add').onclick=()=>{Q.conceptos.push(newC());drawC();drawM();totals();const l=document.querySelectorAll('#items .cn');l[l.length-1].focus()};
 function flash(t,bad){const m=$('#msg');m.style.color=bad?'#d33':'var(--ok)';m.textContent=t;setTimeout(()=>{m.textContent=''},3500)}
+/* ---------- validaciones ---------- */
+let tried=false;
+function validate(){
+ const E=[],add=(m,sel)=>E.push({m,sel});
+ if(!Q.cli.trim())add('Escribe el nombre del cliente.','#cli');
+ const dg=Q.tel.replace(/\D/g,'');
+ if(Q.tel.trim()&&(dg.length<10||dg.length>15))add('El teléfono debe tener entre 10 y 15 dígitos.','#tel');
+ if(!Q.fecha)add('Elige la fecha.','#fecha');
+ if(!Q.folio.trim())add('El folio no puede estar vacío.','#folio');
+ else if(H.some(h=>h.folio===Q.folio.trim()&&h.uid!==Q.uid))add('Ya existe otra cotización con el folio '+Q.folio+'. Cámbialo.','#folio');
+ const used=Q.conceptos.map((c,i)=>({c,i})).filter(({c})=>c.n.trim()||+c.mo||+c.mat||c.mats.some(m=>m.m||+m.p));
+ if(!used.length)add('Agrega al menos un concepto con su costo.','#items .cn');
+ used.forEach(({c,i})=>{
+  const lb='Concepto '+(i+1)+(c.n.trim()?' ('+c.n.trim()+')':''),b='#items .item:nth-child('+(i+1)+') ';
+  if(!c.n.trim())add(lb+': escribe el nombre.',b+'.cn');
+  if(+c.mo<0)add(lb+': la mano de obra no puede ser negativa.',b+'.cm');
+  if(+c.mat<0)add(lb+': los materiales no pueden ser negativos.',b+'.ct');
+  if((+c.mo||0)+(+c.mat||0)<=0)add(lb+': captura la mano de obra o los materiales.',b+'.cm');
+  if(Q.desg){
+   c.mats.forEach((m,j)=>{
+    if(!m.m&&!+m.p)return;
+    const mb='#mats .item:nth-child('+(i+1)+') .mrow:nth-child('+(j+1)+') ',ml=lb+', material '+(j+1);
+    if(!m.m.trim())add(ml+': escribe el nombre.',mb+'.mn');
+    if(!(+m.q>0))add(ml+': la cantidad debe ser mayor a 0.',mb+'.mc');
+    if(!(+m.p>0))add(ml+': captura el precio unitario.',mb+'.mp');
+   });
+   const s=stat(c);
+   if(!s.ok)add(lb+': '+s.t,'#mats .item:nth-child('+(i+1)+') .gt');
+  }
+ });
+ return E;
+}
+function check(show){
+ document.querySelectorAll('.err').forEach(e=>e.classList.remove('err'));
+ const E=validate(),b=$('#errbox');
+ if(show){
+  E.forEach(e=>{const el=$(e.sel);if(el)el.classList.add('err')});
+  b.hidden=!E.length;
+  b.innerHTML=E.length?'<b style="color:#d33">Corrige esto para continuar:</b>'+E.map((e,i)=>'<button type="button" class="el" data-i="'+i+'">'+esc(e.m)+'</button>').join(''):'';
+  b.querySelectorAll('.el').forEach(x=>x.onclick=()=>{const el=$(E[+x.dataset.i].sel);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});if(el.focus)el.focus()}});
+ }
+ return E;
+}
+function guard(){
+ tried=true;const E=check(true);
+ if(E.length){tab('nueva');window.scrollTo({top:0,behavior:'smooth'});flash(E.length+(E.length>1?' cosas por corregir.':' cosa por corregir.'),1);return false}
+ return true;
+}
 function saveQ(){
- if(!Q.cli.trim()){flash('Escribe el nombre del cliente para guardar.',1);return false}
- const i=H.findIndex(h=>h.folio===Q.folio);
+ if(!guard())return false;
+ const i=H.findIndex(h=>h.uid===Q.uid);
  if(Q.st==='Borrador')Q.st='Enviada';
+ Q.folio=Q.folio.trim();
  const copy=JSON.parse(JSON.stringify(Q));
  if(i>=0)H[i]=copy;else{H.unshift(copy);S.n=(S.n||1)+1;store('hr_settings',S)}
  store('hr_hist',H);flash('Cotización '+Q.folio+' guardada.');return true;
@@ -204,7 +281,7 @@ $('#sv').onclick=saveQ;
 let armed=false;
 $('#nw').onclick=()=>{
  if(!armed){armed=true;$('#nw').textContent='¿Seguro? Toca otra vez para borrar lo capturado';setTimeout(()=>{armed=false;$('#nw').textContent='Empezar cotización nueva'},4000);return}
- armed=false;$('#nw').textContent='Empezar cotización nueva';Q=newQ();show();window.scrollTo(0,0);
+ armed=false;$('#nw').textContent='Empezar cotización nueva';tried=false;$('#errbox').hidden=true;Q=newQ();show();window.scrollTo(0,0);
 };
 /* ---------- imagen ---------- */
 function paperHTML(q){
@@ -212,7 +289,9 @@ function paperHTML(q){
  const nm=esc(S.nom||'HOME REPAIRS'),pt=nm.split(' ');
  const nameH=pt.length>1?pt.slice(0,-1).join(' ')+' <span>'+pt[pt.length-1]+'</span>':nm;
  const cps=r.cs.map(c=>'<div class="cp"><div class="ch"><span>'+esc(c.n||'Concepto')+'</span><span>'+money(c.total)+'</span></div>'+
-  (q.desg?'<table>'+(c.mats.length?'<tr><th>Material</th><th class="n">Cant.</th><th class="n">P. unit.</th><th class="n">Importe</th></tr>'+c.mats.map(m=>'<tr><td>'+esc(m.m)+'</td><td class="n">'+esc(m.q)+'</td><td class="n">'+money(m.p)+'</td><td class="n">'+money((+m.q||0)*(+m.p||0))+'</td></tr>').join('')+'<tr><td colspan="3">Total de materiales</td><td class="n">'+money(c.msub)+'</td></tr>':'')+'<tr><td colspan="3"><b>Mano de obra</b></td><td class="n"><b>'+money(c.mo)+'</b></td></tr></table>':'<div class="sub">Incluye material y mano de obra</div>')+'</div>').join('');
+  '<div class="ln"><span>Mano de obra</span><span>'+money(c.mo)+'</span></div>'+
+  '<div class="ln"><span>Materiales</span><span>'+money(c.mat)+'</span></div>'+
+  (c.mats.length?'<table><tr><th>Material</th><th class="n">Cant.</th><th class="n">P. unit.</th><th class="n">Importe</th></tr>'+c.mats.map(m=>'<tr><td>'+esc(m.m)+'</td><td class="n">'+esc(m.q)+'</td><td class="n">'+money(m.p)+'</td><td class="n">'+money((+m.q||0)*(+m.p||0))+'</td></tr>').join('')+'</table>':'')+'</div>').join('');
  const contact=[S.tel&&'Tel. '+S.tel,S.mail,S.dir].filter(Boolean).map(esc).join(' · ');
  return '<div id="paper"><div class="hd"><div class="l"><img src="'+LOGO+'"><div><small>SERVICIOS</small><h1>'+nameH+'</h1></div></div>'+
  '<div class="r"><h2>COTIZACIÓN</h2><div>Folio: <b>'+esc(q.folio)+'</b></div><div>'+esc(f)+'</div></div></div>'+
@@ -222,16 +301,22 @@ function paperHTML(q){
  (q.notas?'<div class="nt"><b>Notas:</b> '+esc(q.notas).replace(/\n/g,'<br>')+'</div>':'')+'</div>'+
  '<div class="ft">'+(contact||'Gracias por su preferencia')+'</div></div>';
 }
-let blob=null;
+let blob=null,busy=false;
 async function gen(){
+ if(busy)return;
+ if(!guard())return;
  if(typeof html2canvas==='undefined'){flash('No se pudo cargar el generador de imagen. Revisa tu conexión.',1);return}
- $('#stage').innerHTML=paperHTML(Q);
- const cv=await html2canvas($('#paper'),{scale:2,backgroundColor:'#ffffff'});
- $('#out').src=cv.toDataURL('image/png');
- blob=await new Promise(r=>cv.toBlob(r,'image/png'));
- $('#modal').classList.add('on');
+ busy=true;const b=$('#gen');b.disabled=true;b.textContent='Generando…';
+ try{
+  $('#stage').innerHTML=paperHTML(Q);
+  const cv=await html2canvas($('#paper'),{scale:2,backgroundColor:'#ffffff'});
+  $('#out').src=cv.toDataURL('image/png');
+  blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  $('#modal').classList.add('on');
+ }catch(e){flash('No se pudo generar la imagen. Intenta de nuevo.',1)}
+ busy=false;b.disabled=false;b.textContent='Generar imagen';
 }
-$('#gen').onclick=()=>{gen().catch(()=>flash('No se pudo generar la imagen.',1))};
+$('#gen').onclick=gen;
 $('#cl').onclick=()=>$('#modal').classList.remove('on');
 const fname=()=>'Cotizacion-'+Q.folio+'-'+(Q.cli||'cliente').replace(/[^\w]+/g,'-')+'.png';
 $('#dl').onclick=async()=>{
@@ -254,7 +339,7 @@ function drawHist(){
  H.forEach((q,i)=>{h+='<div class="hq"><div><b>'+esc(q.folio)+' · '+esc(q.cli)+'</b><br><small>'+esc(q.trabajo?q.trabajo.slice(0,50):'')+(q.trabajo?' · ':'')+esc(q.fecha)+' · '+money(calc(q).total)+'</small></div><div class="ac"><select data-s="'+i+'">'+STS.map(s=>'<option'+(s===q.st?' selected':'')+'>'+s+'</option>').join('')+'</select><button type="button" class="d" style="color:var(--tx)" data-o="'+i+'">Abrir</button><button type="button" class="d" data-x="'+i+'">'+(delId===i?'¿Seguro?':'Eliminar')+'</button></div></div>'});
  v.innerHTML=h+'</div>';
  v.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{H[+e.dataset.s].st=e.value;store('hr_hist',H);drawHist()});
- v.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{Q=mig(JSON.parse(JSON.stringify(H[+e.dataset.o])));tab('nueva');show();window.scrollTo(0,0)});
+ v.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{Q=mig(JSON.parse(JSON.stringify(H[+e.dataset.o])));tried=false;tab('nueva');show();window.scrollTo(0,0)});
  v.querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>{const i=+e.dataset.x;if(delId===i){H.splice(i,1);store('hr_hist',H);delId=null}else delId=i;drawHist()});
 }
 /* ---------- ajustes y pestañas ---------- */
