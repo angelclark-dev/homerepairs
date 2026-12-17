@@ -17,7 +17,7 @@ header{background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-it
 header img{width:50px;height:50px;display:block}
 header i{display:block;font-style:normal;font-size:10px;letter-spacing:5px;color:var(--pri);font-weight:600}
 header b{font-size:20px;letter-spacing:1px;line-height:1.1}header b span{color:var(--pri)}
-header small{margin-left:auto;opacity:.7}
+header #cloud{margin-left:auto;background:transparent;border:1px solid #555;color:#fff;border-radius:20px;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 nav{display:flex;gap:6px;padding:10px 12px 0;max-width:720px;margin:auto}
 nav button{flex:1;padding:12px 6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
 nav button.on{background:var(--pri);color:var(--pri-tx);border-color:var(--pri)}
@@ -74,7 +74,7 @@ button.w{width:100%}
 </style>
 </head>
 <body>
-<header><img class="lg" alt="HOME REPAIRS"><div><i>SERVICIOS</i><b>HOME <span>REPAIRS</span></b></div><small>Cotizaciones</small></header>
+<header><img class="lg" alt="HOME REPAIRS"><div><i>SERVICIOS</i><b>HOME <span>REPAIRS</span></b></div><button id="cloud" type="button">☁️ Sin respaldo</button></header>
 <nav><button data-t="nueva" class="on">Nueva</button><button data-t="hist">Historial</button><button data-t="ajustes">Ajustes</button></nav>
 <main>
 <section id="v-nueva">
@@ -102,7 +102,20 @@ button.w{width:100%}
  <div class="card"><h2>Datos de tu negocio</h2>
   <div class="g2"><div><label>Nombre del negocio</label><input id="s-nom"></div><div><label>Teléfono</label><input id="s-tel" type="tel"></div></div>
   <div class="g2" style="margin-top:8px"><div><label>Correo</label><input id="s-mail"></div><div><label>Dirección o zona</label><input id="s-dir"></div></div>
-  <p class="hint" style="margin-top:10px">Estos datos salen al pie de la cotización. Se guardan en este dispositivo y navegador.</p>
+  <p class="hint" style="margin-top:10px">Estos datos salen al pie de la cotización.</p>
+ </div>
+<div class="card"><h2>Respaldo en Google Sheets</h2>
+  <p class="hint">Tus cotizaciones se guardan solas en una hoja de tu cuenta de Google y se sincronizan entre tus dispositivos. En cada dispositivo nuevo, pega aquí otra vez la dirección y la clave.</p>
+  <label>Dirección de la aplicación web (termina en /exec)</label><input id="c-url" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <label style="margin-top:8px">Clave</label><input id="c-key" type="password" autocomplete="off">
+  <div class="g2" style="margin-top:10px"><button class="b" id="c-test" type="button">Conectar y sincronizar</button><button class="b s" id="c-off" type="button">Desconectar</button></div>
+  <p id="c-msg" class="hint" style="margin-top:10px"></p>
+ </div>
+ <div class="card"><h2>Copia de seguridad en archivo</h2>
+  <p class="hint">Descarga un archivo con todas tus cotizaciones, o restaura uno que ya tengas.</p>
+  <div class="g2"><button class="b s" id="x-exp" type="button">Descargar respaldo</button><button class="b s" id="x-imp" type="button">Importar respaldo</button></div>
+  <input type="file" id="x-file" accept=".json,application/json" hidden>
+  <p id="x-msg" class="hint" style="margin-top:10px"></p>
  </div>
 </section>
 </main>
@@ -129,9 +142,10 @@ function mig(h){
  return h;
 }
 let H=load('hr_hist',[]).map(mig);
+const nextFolio=()=>{let m=0;H.forEach(h=>{const n=+(String(h.folio).match(/(\d+)$/)||[])[1];if(n>m)m=n});return 'HR-'+String(m+1).padStart(4,'0')};
 const today=()=>new Date().toISOString().slice(0,10);
 const newC=()=>({n:'',mo:'',mat:'',mats:[]}),newM=()=>({m:'',q:1,p:''});
-const newQ=()=>({uid:uid(),folio:'HR-'+String(S.n).padStart(4,'0'),cli:'',tel:'',dir:'',fecha:today(),trabajo:'',conceptos:[newC()],desg:false,notas:'',st:'Borrador'});
+const newQ=()=>({uid:uid(),folio:nextFolio(),cli:'',tel:'',dir:'',fecha:today(),trabajo:'',conceptos:[newC()],desg:false,notas:'',st:'Borrador'});
 let Q=load('hr_draft',null);Q=Q&&Q.conceptos&&Q.uid?mig(Q):newQ();
 function calc(q){
  const cs=q.conceptos.filter(c=>c.n||+c.mo||+c.mat).map(c=>({n:c.n,mo:+c.mo||0,mat:+c.mat||0,mats:q.desg?c.mats.filter(m=>m.m||+m.p):[],total:(+c.mo||0)+(+c.mat||0)}));
@@ -231,7 +245,7 @@ function validate(){
  if(Q.tel.trim()&&(dg.length<10||dg.length>15))add('El teléfono debe tener entre 10 y 15 dígitos.','#tel');
  if(!Q.fecha)add('Elige la fecha.','#fecha');
  if(!Q.folio.trim())add('El folio no puede estar vacío.','#folio');
- else if(H.some(h=>h.folio===Q.folio.trim()&&h.uid!==Q.uid))add('Ya existe otra cotización con el folio '+Q.folio+'. Cámbialo.','#folio');
+ else if(H.some(h=>!h.del&&h.folio===Q.folio.trim()&&h.uid!==Q.uid))add('Ya existe otra cotización con el folio '+Q.folio+'. Cámbialo.','#folio');
  const used=Q.conceptos.map((c,i)=>({c,i})).filter(({c})=>c.n.trim()||+c.mo||+c.mat||c.mats.some(m=>m.m||+m.p));
  if(!used.length)add('Agrega al menos un concepto con su costo.','#items .cn');
  used.forEach(({c,i})=>{
@@ -275,9 +289,9 @@ function saveQ(){
  const i=H.findIndex(h=>h.uid===Q.uid);
  if(Q.st==='Borrador')Q.st='Enviada';
  Q.folio=Q.folio.trim();
- const copy=JSON.parse(JSON.stringify(Q));
+ Q.upd=Date.now();delete Q.del;const copy=JSON.parse(JSON.stringify(Q));
  if(i>=0)H[i]=copy;else{H.unshift(copy);S.n=(S.n||1)+1;store('hr_settings',S)}
- store('hr_hist',H);flash('Cotización '+Q.folio+' guardada.');return true;
+ store('hr_hist',H);flash('Cotización '+Q.folio+' guardada.');syncSoon();return true;
 }
 $('#sv').onclick=saveQ;
 let armed=false;
@@ -333,25 +347,96 @@ $('#sh').onclick=async()=>{
 const STS=['Enviada','Aprobada','En proceso','Cobrada','Rechazada'];
 let delId=null;
 function drawHist(){
- const v=$('#v-hist');
- const sum=l=>H.filter(h=>l.includes(h.st)).reduce((a,h)=>a+calc(h).total,0);
- let h='<div class="card"><h2>Resumen</h2><div class="g2"><div><label>Aprobado / en proceso</label><b>'+money(sum(['Aprobada','En proceso']))+'</b></div><div><label>Cobrado</label><b>'+money(sum(['Cobrada']))+'</b></div></div></div><div class="card"><h2>Cotizaciones ('+H.length+')</h2>';
- if(!H.length)h+='<p class="hint">Aún no hay cotizaciones guardadas.</p>';
- H.forEach((q,i)=>{h+='<div class="hq"><div><b>'+esc(q.folio)+' · '+esc(q.cli)+'</b><br><small>'+esc(q.trabajo?q.trabajo.slice(0,50):'')+(q.trabajo?' · ':'')+esc(q.fecha)+' · '+money(calc(q).total)+'</small></div><div class="ac"><select data-s="'+i+'">'+STS.map(s=>'<option'+(s===q.st?' selected':'')+'>'+s+'</option>').join('')+'</select><button type="button" class="d" style="color:var(--tx)" data-o="'+i+'">Abrir</button><button type="button" class="d" data-x="'+i+'">'+(delId===i?'¿Seguro?':'Eliminar')+'</button></div></div>'});
+ const v=$('#v-hist'),L=H.map((q,i)=>({q,i})).filter(x=>!x.q.del);
+ const sum=l=>L.filter(x=>l.includes(x.q.st)).reduce((a,x)=>a+calc(x.q).total,0);
+ let h='<div class="card"><h2>Resumen</h2><div class="g2"><div><label>Aprobado / en proceso</label><b>'+money(sum(['Aprobada','En proceso']))+'</b></div><div><label>Cobrado</label><b>'+money(sum(['Cobrada']))+'</b></div></div></div><div class="card"><h2>Cotizaciones ('+L.length+')</h2>';
+ if(!L.length)h+='<p class="hint">Aún no hay cotizaciones guardadas.</p>';
+ L.forEach(({q,i})=>{h+='<div class="hq"><div><b>'+esc(q.folio)+' · '+esc(q.cli)+'</b><br><small>'+esc(q.trabajo?q.trabajo.slice(0,50):'')+(q.trabajo?' · ':'')+esc(q.fecha)+' · '+money(calc(q).total)+'</small></div><div class="ac"><select data-s="'+i+'">'+STS.map(s=>'<option'+(s===q.st?' selected':'')+'>'+s+'</option>').join('')+'</select><button type="button" class="d" style="color:var(--tx)" data-o="'+i+'">Abrir</button><button type="button" class="d" data-x="'+i+'">'+(delId===i?'¿Seguro?':'Eliminar')+'</button></div></div>'});
  v.innerHTML=h+'</div>';
- v.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{H[+e.dataset.s].st=e.value;store('hr_hist',H);drawHist()});
+ v.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{const q=H[+e.dataset.s];q.st=e.value;q.upd=Date.now();store('hr_hist',H);syncSoon();drawHist()});
  v.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{Q=mig(JSON.parse(JSON.stringify(H[+e.dataset.o])));tried=false;tab('nueva');show();window.scrollTo(0,0)});
- v.querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>{const i=+e.dataset.x;if(delId===i){H.splice(i,1);store('hr_hist',H);delId=null}else delId=i;drawHist()});
+ v.querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>{const i=+e.dataset.x;if(delId===i){H[i].del=true;H[i].upd=Date.now();store('hr_hist',H);delId=null;syncSoon()}else delId=i;drawHist()});
 }
+/* ---------- nube: Google Sheets ---------- */
+let C=load('hr_cloud',{url:'',key:''}),cst='off',syncing=false,again=false,lastErr='';
+const cloudOn=()=>/^https:\/\/script\.google\.com\//.test(C.url||'')&&!!C.key;
+function badge(){const m={off:'☁️ Sin respaldo',sync:'🔄 Sincronizando…',ok:'✅ Respaldado',err:'⚠️ Sin conexión'};$('#cloud').textContent=m[cst]}
+async function api(body){
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
+ try{
+  const r=await fetch(C.url,{method:'POST',body:JSON.stringify(Object.assign({key:C.key},body)),signal:ac.signal});
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'error');
+  return j;
+ }finally{clearTimeout(t)}
+}
+async function sync(){
+ if(!cloudOn()){cst='off';badge();return false}
+ if(syncing){again=true;return false}
+ syncing=true;cst='sync';badge();lastErr='';
+ try{
+  const j=await api({action:'list'});
+  const rem=new Map((j.list||[]).map(q=>[q.uid,mig(q)])),loc=new Set(H.map(h=>h.uid)),out=[],up=[];
+  H.forEach(h=>{
+   const r=rem.get(h.uid);
+   if(!r){up.push(h);out.push(h)}
+   else if((r.upd||0)>(h.upd||0))out.push(r);
+   else{if((h.upd||0)>(r.upd||0))up.push(h);out.push(h)}
+  });
+  rem.forEach((r,u)=>{if(!loc.has(u))out.push(r)});
+  out.sort((a,b)=>(b.upd||0)-(a.upd||0));
+  H=out;store('hr_hist',H);
+  if(!H.some(h=>h.uid===Q.uid)&&H.some(h=>h.folio===Q.folio)){Q.folio=nextFolio();$('#folio').value=Q.folio;store('hr_draft',Q)}
+  const rs=j.S;
+  if(rs&&(rs.su||0)>(S.su||0)){Object.assign(S,rs);store('hr_settings',S);['nom','tel','mail','dir'].forEach(k=>{$('#s-'+k).value=S[k]||''})}
+  else if((S.su||0)>((rs&&rs.su)||0))await api({action:'saveS',S:{nom:S.nom,tel:S.tel,mail:S.mail,dir:S.dir,su:S.su}});
+  if(up.length)await api({action:'save',items:up});
+  cst='ok';
+ }catch(e){cst='err';lastErr=String(e&&e.message||e)}
+ syncing=false;badge();
+ if(!$('#v-hist').hidden)drawHist();
+ if(again){again=false;sync()}
+ return cst==='ok';
+}
+const syncSoon=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(sync,1000)}})();
+$('#cloud').onclick=()=>cloudOn()?sync():tab('ajustes');
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+$('#c-url').value=C.url||'';$('#c-key').value=C.key||'';
+$('#c-test').onclick=async()=>{
+ C={url:$('#c-url').value.trim(),key:$('#c-key').value.trim()};store('hr_cloud',C);
+ const m=$('#c-msg');
+ if(!cloudOn()){m.style.color='#d33';m.textContent='Pega la dirección completa (empieza con https://script.google.com/) y tu clave.';cst='off';badge();return}
+ m.style.color='';m.textContent='Conectando…';
+ while(syncing)await new Promise(r=>setTimeout(r,300));
+ const ok=await sync();
+ if(ok){m.style.color='var(--ok)';m.textContent='Conectado. Tienes '+H.filter(h=>!h.del).length+' cotizaciones respaldadas.'}
+ else{m.style.color='#d33';m.textContent=lastErr==='clave'?'La clave no coincide con la del script.':'No se pudo conectar. Revisa la dirección y que la publicaste con acceso para “Cualquier persona”.'}
+};
+$('#c-off').onclick=()=>{C={url:'',key:''};store('hr_cloud',C);$('#c-url').value='';$('#c-key').value='';cst='off';badge();const m=$('#c-msg');m.style.color='';m.textContent='Desconectado. Tus cotizaciones siguen en este dispositivo.'};
+$('#x-exp').onclick=()=>{
+ const b=new Blob([JSON.stringify({v:1,hist:H,S})],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download='HomeRepairs-respaldo-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+};
+$('#x-imp').onclick=()=>$('#x-file').click();
+$('#x-file').onchange=async e=>{
+ const f=e.target.files[0],m=$('#x-msg');if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());let n=0;
+  (d.hist||[]).forEach(q=>{q=mig(q);const i=H.findIndex(h=>h.uid===q.uid);if(i<0){H.push(q);n++}else if((q.upd||0)>(H[i].upd||0)){H[i]=q;n++}});
+  H.sort((a,b)=>(b.upd||0)-(a.upd||0));store('hr_hist',H);m.textContent='Se importaron '+n+' cotizaciones.';syncSoon();
+ }catch(err){m.textContent='El archivo no es un respaldo válido.'}
+ e.target.value='';
+};
 /* ---------- ajustes y pestañas ---------- */
-['nom','tel','mail','dir'].forEach(k=>{const e=$('#s-'+k);e.value=S[k];e.oninput=()=>{S[k]=e.value;store('hr_settings',S)}});
+['nom','tel','mail','dir'].forEach(k=>{const e=$('#s-'+k);e.value=S[k];e.oninput=()=>{S[k]=e.value;S.su=Date.now();store('hr_settings',S);syncSoon()}});
 function tab(t){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  ['nueva','hist','ajustes'].forEach(x=>$('#v-'+x).hidden=x!==t);
  if(t==='hist'){delId=null;drawHist()}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-show();
+show();badge();sync();
 </script>
 </body>
 </html>
